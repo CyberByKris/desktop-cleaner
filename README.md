@@ -1,6 +1,20 @@
 # Desktop Cleaner
 
-Desktop Cleaner is a macOS SwiftUI utility for safely organizing files from the Desktop into dated category folders.
+Desktop Cleaner is a macOS SwiftUI app that helps you clean up a cluttered Desktop without resorting to risky bulk moves or one-off scripts.
+
+It scans the top level of `~/Desktop`, classifies files into useful categories, and moves them into dated folders with duplicate-safe handling, run logs, and a scheduler for recurring cleanup.
+
+Desktop Cleaner is designed for people who want a cleaner workspace while still keeping control over where files go and how cleanup happens.
+
+## Why it exists
+
+Desktop folders tend to become catch-all spaces for screenshots, downloads, documents, and temporary files. Desktop Cleaner turns that mess into a repeatable workflow:
+
+- categorize files consistently
+- organize them into dated destinations
+- avoid destructive rename and move behavior
+- preserve visibility through logs and settings
+- make cleanup repeatable instead of manual
 
 ## What it does
 
@@ -17,6 +31,14 @@ Desktop Cleaner is a macOS SwiftUI utility for safely organizing files from the 
 2. Open `Package.swift` in this folder.
 3. Select the `DesktopCleaner` executable scheme.
 4. Run.
+
+## Platform
+
+- current platform: `macOS`
+- UI framework: `SwiftUI`
+- packaging model: native macOS app via Swift Package Manager
+
+This repository does not currently support Windows as-is. A Windows version would require a separate implementation or a future cross-platform redesign.
 
 ## Implemented in this repo
 
