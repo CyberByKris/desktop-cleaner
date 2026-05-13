@@ -40,6 +40,11 @@ Desktop folders tend to become catch-all spaces for screenshots, downloads, docu
 
 This repository does not currently support Windows as-is. A Windows version would require a separate implementation or a future cross-platform redesign.
 
+## Included assets
+
+- `Assets/DesktopCleanerWrapperIcon.icns`
+  - preserved from the existing macOS wrapper so the app has a reusable icon source for future packaging and release work
+
 ## Implemented in this repo
 
 - SwiftUI app shell
