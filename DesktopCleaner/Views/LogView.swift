@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct LogView: View {
+    @Environment(\.dismiss) private var dismiss
     let logger: FileLoggerService
     @State private var content = ""
 
@@ -17,6 +18,7 @@ struct LogView: View {
 
             HStack {
                 Button("Refresh") { load() }
+                Button("Close") { dismiss() }
                 Spacer()
             }
         }
@@ -26,12 +28,6 @@ struct LogView: View {
     }
 
     private func load() {
-        let files = logger.listLogFiles()
-        guard let latest = files.first,
-              let text = try? String(contentsOf: latest) else {
-            content = "No logs found."
-            return
-        }
-        content = text
+        content = logger.latestLogPreview(maxBytes: 64 * 1024)
     }
 }

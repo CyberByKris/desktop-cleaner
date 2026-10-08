@@ -1,75 +1,67 @@
 # Desktop Cleaner
 
-Desktop Cleaner is a macOS SwiftUI app that helps you clean up a cluttered Desktop without resorting to risky bulk moves or one-off scripts.
+Desktop Cleaner is a macOS SwiftUI application that classifies top-level files from the current user's Desktop and organizes eligible files into category and date folders selected by the user.
 
-It scans the top level of `~/Desktop`, classifies files into useful categories, and moves them into dated folders with duplicate-safe handling, run logs, and a scheduler for recurring cleanup.
+## Implemented features
 
-Desktop Cleaner is designed for people who want a cleaner workspace while still keeping control over where files go and how cleanup happens.
+- Categories: Screenshots, Images, Documents, and Other.
+- Per-category enablement, destination, and minimum-age settings.
+- Destination layout: `Category/YYYY/M - MonthName`.
+- Manual runs and daily scheduling while the application remains open.
+- Live, dry-run, and benchmark execution modes.
+- Cancellation, progress, run summaries, local history, and rollback records.
+- Duplicate-name handling without overwriting an existing destination.
 
-## Why it exists
+## Cleanup modes
 
-Desktop folders tend to become catch-all spaces for screenshots, downloads, documents, and temporary files. Desktop Cleaner turns that mess into a repeatable workflow:
+- **Live** copies each eligible regular file, verifies the copy with SHA-256, revalidates source and destination identity, and removes the source only after those checks pass.
+- **Dry Run** plans eligible operations but performs no file copies, moves, directory creation, or deletion. Simulated operations are reported separately from completed moves.
+- **Benchmark** uses the same non-mutating operation path as dry-run and reports simulated operations separately.
 
-- categorize files consistently
-- organize them into dated destinations
-- avoid destructive rename and move behavior
-- preserve visibility through logs and settings
-- make cleanup repeatable instead of manual
+Hidden files, directories, symbolic links, locked files, and transient Office files beginning with `~$` are skipped.
 
-## What it does
+## Rollback and undo
 
-- scans the top level of `~/Desktop`
-- classifies files into categories such as screenshots, images, documents, and other
-- moves files into a dated folder structure
-- resolves duplicate names safely
-- stores settings and run logs
-- includes a scheduler for recurring runs while the app is active
+When Safe Rollback is enabled, a live move first creates a private rollback archive and records SHA-256 plus filesystem identity for the archive and destination. The original source is removed only after the archive, destination, and source have been revalidated.
 
-## Open in Xcode
+Automatic undo is conservative:
 
-1. Open Xcode.
-2. Open `Package.swift` in this folder.
-3. Select the `DesktopCleaner` executable scheme.
-4. Run.
+- A legacy record without verified identity metadata cannot be automatically undone.
+- A modified or replaced destination is not deleted, even when its size or content matches the original.
+- An occupied original source path is never overwritten.
+- A missing destination may still be restored from a verified archive.
+- Symlink path components, symlink files, non-regular files, and paths outside the managed rollback area are rejected.
+- Failed or interrupted operations preserve recoverable copies for manual review.
 
-## Platform
+Rollback is not a substitute for an independent backup. Hardware failure, loss of both source and rollback storage, permission changes, or manual changes to rollback data can prevent recovery.
 
-- current platform: `macOS`
-- UI framework: `SwiftUI`
-- packaging model: native macOS app via Swift Package Manager
+## Destination validation
 
-This repository does not currently support Windows as-is. A Windows version would require a separate implementation or a future cross-platform redesign.
+Routine validation during initialization, view appearance, refresh, and computed UI state is read-only. It does not create destination directories or probe files. A missing destination is reported as unavailable and is created only as part of an explicitly started live cleanup operation.
 
-## Included assets
+## Local logs and privacy
 
-- `Assets/DesktopCleanerWrapperIcon.icns`
-  - preserved from the existing macOS wrapper so the app has a reusable icon source for future packaging and release work
+Run logs are stored locally under Desktop Cleaner's Application Support directory. The log directory is restricted to the current user (`0700`) and new log files use `0600` permissions.
 
-## Implemented in this repo
+Routine log events record category, status, counts, mode, timing, and resource summaries. They do not record source filenames or source/destination paths. Messages containing path-like or credential-related details are redacted. Rollback manifests retain source, archive, and destination paths because those values are required for recovery; manifests are local, use `0600` permissions, and must not be published.
 
-- SwiftUI app shell
-  - main window
-  - settings window
-  - logs viewer
-  - progress thermometer
-- core services
-  - desktop scanning
-  - file classification
-  - age filtering
-  - path building
-  - safe move execution
-  - logging
-  - settings persistence
-  - scheduler service
-- unit tests for core behaviors
+## Test modes
 
-## Current limitation
+`--self-test` and `--undo-test` create UUID-named fixtures only beneath `/private/tmp`. They use in-memory settings and temporary log/rollback locations. `--self-test` forces dry-run behavior; `--undo-test` moves and restores only its generated fixture. Neither mode reads existing rollback records or operates on the user's Desktop, Documents, Downloads, or configured production destinations.
 
-Scheduled runs currently happen only while the app is running. Running unattended while the app is closed should be treated as a future enhancement using a `LaunchAgent` or helper.
+## Build and test
 
-## Good next steps
+```sh
+swift build
+swift test
+```
 
-1. Add destination-folder security-scoped bookmarks for stronger sandbox compatibility.
-2. Add a cancel option during active runs.
-3. Add richer run history and summaries.
-4. Add integration tests for cross-volume move fallback.
+The tests use disposable fixtures and cover classification, path construction, move behavior, dry-run accounting, cancellation, read-only validation, rollback identity checks, interrupted operations, symlink rejection, logging privacy, and test-mode isolation.
+
+## Known limitations
+
+- Scheduled cleanup runs only while the app is running; no LaunchAgent/helper is installed.
+- Destination access uses paths rather than persistent security-scoped bookmarks.
+- There is no atomic transaction spanning two filesystems. The implementation therefore preserves source and verified copies on uncertainty instead of trying to auto-clean partial operations.
+- Rollback records intentionally contain recovery-critical paths and should be protected as sensitive local metadata.
+- Application icon provenance and redistribution rights are not established by this repository documentation; icon assets are excluded from publication approval until the owner confirms rights.

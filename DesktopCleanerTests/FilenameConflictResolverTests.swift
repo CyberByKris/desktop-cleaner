@@ -4,7 +4,8 @@ import XCTest
 final class FilenameConflictResolverTests: XCTestCase {
     func testMoveExecutorCanMoveWithoutConflict() throws {
         let fm = FileManager.default
-        let temp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let temp = URL(fileURLWithPath: "/private/tmp", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
         let sourceDir = temp.appendingPathComponent("source", isDirectory: true)
         let destDir = temp.appendingPathComponent("dest", isDirectory: true)
 

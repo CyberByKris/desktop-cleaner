@@ -3,37 +3,46 @@ import Foundation
 final class MoveExecutor {
     private let fm = FileManager.default
 
-    func move(source: URL, toDirectory directory: URL) throws -> URL {
-        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
-
-        let finalURL = uniqueDestinationURL(in: directory, fileName: source.lastPathComponent)
-
-        do {
-            try fm.moveItem(at: source, to: finalURL)
-            return finalURL
-        } catch {
-            do {
-                try fm.copyItem(at: source, to: finalURL)
-                try verifyCopied(source: source, destination: finalURL)
-                try fm.removeItem(at: source)
-                return finalURL
-            } catch {
-                if fm.fileExists(atPath: finalURL.path) {
-                    try? fm.removeItem(at: finalURL)
-                }
-                throw error
-            }
-        }
+    func previewDestination(source: URL, toDirectory directory: URL) -> URL {
+        uniqueDestinationURL(in: directory, fileName: source.lastPathComponent)
     }
 
-    private func verifyCopied(source: URL, destination: URL) throws {
-        let sourceAttrs = try fm.attributesOfItem(atPath: source.path)
-        let destAttrs = try fm.attributesOfItem(atPath: destination.path)
-        let sourceSize = sourceAttrs[.size] as? NSNumber
-        let destSize = destAttrs[.size] as? NSNumber
+    func move(source: URL, toDirectory directory: URL) throws -> URL {
+        try FileIntegrity.requireSafePathComponents(source, allowMissingComponents: false, fileManager: fm)
+        try FileIntegrity.requireSafePathComponents(directory, allowMissingComponents: true, fileManager: fm)
+        let sourceIdentity = try FileIntegrity.identity(of: source, fileManager: fm)
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        try FileIntegrity.requireSafePathComponents(directory, allowMissingComponents: false, fileManager: fm)
 
-        guard sourceSize == destSize else {
-            throw NSError(domain: "DesktopCleaner", code: 1001, userInfo: [NSLocalizedDescriptionKey: "Copy verification failed"])
+        let finalURL = previewDestination(source: source, toDirectory: directory)
+        guard !fm.fileExists(atPath: finalURL.path) else {
+            throw FileIntegrity.safetyError("Destination appeared before copy; move refused")
+        }
+
+        do {
+            try fm.copyItem(at: source, to: finalURL)
+            let destinationIdentity = try FileIntegrity.identity(of: finalURL, fileManager: fm)
+            guard destinationIdentity.size == sourceIdentity.size,
+                  destinationIdentity.sha256 == sourceIdentity.sha256 else {
+                throw FileIntegrity.safetyError("Copied destination failed SHA-256 verification")
+            }
+
+            let finalSourceIdentity = try FileIntegrity.identity(of: source, fileManager: fm)
+            let finalDestinationIdentity = try FileIntegrity.identity(of: finalURL, fileManager: fm)
+            guard finalSourceIdentity == sourceIdentity,
+                  finalDestinationIdentity == destinationIdentity else {
+                throw FileIntegrity.safetyError("Source or destination changed during copy; source preserved")
+            }
+
+            try FileIntegrity.removeVerifiedFile(
+                at: source,
+                expectedIdentity: sourceIdentity,
+                fileManager: fm
+            )
+            return finalURL
+        } catch {
+            // Never remove either path after a failed or incomplete operation.
+            throw error
         }
     }
 

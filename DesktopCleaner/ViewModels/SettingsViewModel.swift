@@ -8,9 +8,11 @@ final class SettingsViewModel: ObservableObject {
     @Published var errorMessage: String?
 
     private let settingsStore: SettingsStore
+    private let onSave: (() -> Void)?
 
-    init(settingsStore: SettingsStore) {
+    init(settingsStore: SettingsStore, onSave: (() -> Void)? = nil) {
         self.settingsStore = settingsStore
+        self.onSave = onSave
         load()
     }
 
@@ -26,6 +28,7 @@ final class SettingsViewModel: ObservableObject {
         do {
             try settingsStore.save(settings)
             errorMessage = nil
+            onSave?()
         } catch {
             errorMessage = error.localizedDescription
         }

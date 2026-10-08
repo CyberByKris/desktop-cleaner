@@ -33,6 +33,22 @@ final class JSONSettingsStore: SettingsStore {
     }
 }
 
+final class InMemorySettingsStore: SettingsStore {
+    private var settings: AppSettings
+
+    init(settings: AppSettings = .default) {
+        self.settings = settings
+    }
+
+    func load() throws -> AppSettings {
+        settings
+    }
+
+    func save(_ settings: AppSettings) throws {
+        self.settings = settings
+    }
+}
+
 private extension JSONEncoder {
     static var pretty: JSONEncoder {
         let encoder = JSONEncoder()

@@ -1,10 +1,19 @@
 import Foundation
 
-final class DesktopScanner {
+protocol DesktopScanning {
+    func scanDesktop() throws -> [FileCandidate]
+}
+
+final class DesktopScanner: DesktopScanning {
     private let fm = FileManager.default
+    private let desktopDirectory: URL
+
+    init(desktopDirectory: URL? = nil) {
+        self.desktopDirectory = desktopDirectory
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Desktop", isDirectory: true)
+    }
 
     func scanDesktop() throws -> [FileCandidate] {
-        let desktop = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Desktop", isDirectory: true)
         let keys: [URLResourceKey] = [
             .nameKey,
             .contentModificationDateKey,
@@ -14,7 +23,7 @@ final class DesktopScanner {
             .isUserImmutableKey
         ]
 
-        let urls = try fm.contentsOfDirectory(at: desktop, includingPropertiesForKeys: keys)
+        let urls = try fm.contentsOfDirectory(at: desktopDirectory, includingPropertiesForKeys: keys)
         return try urls.map { url in
             let values = try url.resourceValues(forKeys: Set(keys))
             return FileCandidate(
