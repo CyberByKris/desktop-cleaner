@@ -2,6 +2,14 @@
 
 Desktop Cleaner is a macOS SwiftUI application that classifies top-level files from the current user's Desktop and organizes eligible files into category and date folders selected by the user.
 
+## Screenshots
+
+![Desktop Cleaner primary interface running with an isolated synthetic destination](docs/images/desktop-cleaner-ui.png)
+
+*Desktop Cleaner — Security-conscious macOS file organization with execution monitoring, integrity verification, operational logging and rollback capabilities.*
+
+The interface shown above is an authentic capture of an isolated demonstration build. Its destination is a disposable synthetic path; no personal files or production cleanup locations are shown.
+
 ## Implemented features
 
 - Categories: Screenshots, Images, Documents, and Other.
