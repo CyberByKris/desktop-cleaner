@@ -64,4 +64,4 @@ The tests use disposable fixtures and cover classification, path construction, m
 - Destination access uses paths rather than persistent security-scoped bookmarks.
 - There is no atomic transaction spanning two filesystems. The implementation therefore preserves source and verified copies on uncertainty instead of trying to auto-clean partial operations.
 - Rollback records intentionally contain recovery-critical paths and should be protected as sensitive local metadata.
-- Application icon provenance and redistribution rights are not established by this repository documentation; icon assets are excluded from publication approval until the owner confirms rights.
+- This review copy intentionally excludes application icon assets because their provenance and redistribution rights have not been established. Publication may use an owner-controlled replacement only after a separate rights review.
